@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Online Grátis - Gemini</title>
+    <style>
+        /* Estilo CSS */
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f4f4f9;
+            margin: 0;
+        }
+
+        .calculator {
+            background-color: #3a4750;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            width: 300px;
+        }
+
+        #display {
+            width: 95%;
+            margin-bottom: 20px;
+            padding: 10px;
+            font-size: 2em;
+            text-align: right;
+            border: none;
+            border-radius: 5px;
+            background-color: #e0e0e0;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            color: #333;
+            overflow: hidden; /* Garante que o texto longo seja cortado */
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 20px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        /* Estilos específicos para botões */
+        .number, .decimal {
+            background-color: #607d8b;
+            color: white;
+        }
+
+        .number:hover, .decimal:hover {
+            background-color: #546e7a;
+        }
+
+        .operator {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .operator:hover {
+            background-color: #fb8c00;
+        }
+
+        .clear {
+            background-color: #f44336;
+            color: white;
+            grid-column: span 2; /* Ocupa 2 colunas */
+        }
+
+        .clear:hover {
+            background-color: #e53935;
+        }
+
+        .equal {
+            background-color: #4caf50;
+            color: white;
+            grid-column: span 2; /* Ocupa 2 colunas */
+        }
+
+        .equal:hover {
+            background-color: #43a047;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <input type="text" id="display" readonly value="0">
+
+        <div class="buttons">
+            <button class="btn clear" onclick="clearDisplay()">C</button>
+            <button class="btn operator" onclick="appendOperator('/')">÷</button>
+            <button class="btn number" onclick="appendNumber('7')">7</button>
+            <button class="btn number" onclick="appendNumber('8')">8</button>
+            <button class="btn number" onclick="appendNumber('9')">9</button>
+            <button class="btn operator" onclick="appendOperator('*')">×</button>
+            <button class="btn number" onclick="appendNumber('4')">4</button>
+            <button class="btn number" onclick="appendNumber('5')">5</button>
+            <button class="btn number" onclick="appendNumber('6')">6</button>
+            <button class="btn operator" onclick="appendOperator('-')">-</button>
+            <button class="btn number" onclick="appendNumber('1')">1</button>
+            <button class="btn number" onclick="appendNumber('2')">2</button>
+            <button class="btn number" onclick="appendNumber('3')">3</button>
+            <button class="btn operator" onclick="appendOperator('+')">+</button>
+            <button class="btn number" onclick="appendNumber('0')">0</button>
+            <button class="btn decimal" onclick="appendDecimal('.')">.</button>
+            <button class="btn equal" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let display = document.getElementById('display');
+        let currentInput = '0';
+        let operator = null;
+        let previousValue = null;
+        let waitingForNewValue = true;
+
+        // Função para atualizar o visor
+        function updateDisplay() {
+            display.value = currentInput;
+        }
+
+        // Limpa o visor e reinicia o estado
+        function clearDisplay() {
+            currentInput = '0';
+            operator = null;
+            previousValue = null;
+            waitingForNewValue = true;
+            updateDisplay();
+        }
+
+        // Adiciona um número ao input
+        function appendNumber(number) {
+            if (waitingForNewValue) {
+                currentInput = number;
+                waitingForNewValue = false;
+            } else if (currentInput === '0') {
+                currentInput = number;
+            } else {
+                currentInput += number;
+            }
+            updateDisplay();
+        }
+
+        // Adiciona um ponto decimal
+        function appendDecimal(dot) {
+            if (waitingForNewValue) {
+                currentInput = '0' + dot;
+                waitingForNewValue = false;
+            } else if (!currentInput.includes(dot)) {
+                currentInput += dot;
+            }
+            updateDisplay();
+        }
+
+        // Adiciona um operador
+        function appendOperator(nextOperator) {
+            const inputValue = parseFloat(currentInput);
+
+            if (previousValue === null) {
+                previousValue = inputValue;
+            } else if (!waitingForNewValue) {
+                // Se não estiver esperando novo valor, calcula o resultado da operação anterior
+                previousValue = performCalculation(previousValue, operator, inputValue);
+                currentInput = String(previousValue);
+                updateDisplay();
+            }
+
+            operator = nextOperator;
+            waitingForNewValue = true; // Prepara para receber o próximo número
+        }
+
+        // Realiza o cálculo (chamado por '=')
+        function calculate() {
+            if (operator === null || waitingForNewValue) {
+                return; // Não faz nada se não houver operação ou se já calculou
+            }
+
+            const inputValue = parseFloat(currentInput);
+            previousValue = performCalculation(previousValue, operator, inputValue);
+            currentInput = String(previousValue);
+            operator = null; // Zera o operador após o cálculo
+            waitingForNewValue = true; // Prepara para uma nova operação
+            updateDisplay();
+        }
+
+        // Lógica da operação matemática
+        function performCalculation(val1, op, val2) {
+            val1 = parseFloat(val1);
+            val2 = parseFloat(val2);
+
+            if (op === '+') return val1 + val2;
+            if (op === '-') return val1 - val2;
+            if (op === '*') return val1 * val2;
+            if (op === '/') {
+                if (val2 === 0) {
+                    alert('Erro: Divisão por zero!');
+                    clearDisplay();
+                    return 0;
+                }
+                return val1 / val2;
+            }
+            return val2; // Retorna o segundo valor se não houver operador válido
+        }
+
+        // Inicializa o visor
+        updateDisplay();
+    </script>
+
+</body>
+</html>
